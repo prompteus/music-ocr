@@ -36,3 +36,8 @@ class Generator:
     @staticmethod
     def upload_dataset(dataset_path: str, repo_id: str) -> None:
         upload_to_hf(dataset_path=dataset_path, repo_id=repo_id)
+
+if __name__ == "__main__":
+    # generate staff
+    generator = Generator()
+    print(generator.generate_staff(num_measures=4, single_line=True))

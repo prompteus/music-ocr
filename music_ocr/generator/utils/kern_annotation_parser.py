@@ -18,6 +18,9 @@ of new datasets compatible with the PRAIG tokenisation pipeline (kern/ekern/beke
 """
 
 
+import re
+
+
 def _join_annotated(body_parts: list[str], mod_parts: list[str]) -> str:
     """
     Join parsed note body parts and modifiers into the final annotated string.
@@ -47,26 +50,14 @@ def _parse_modifier_chars(s: str) -> list[str]:
     Parse the modifier string into individual graphical modifier groups.
 
     In standard **kern, modifiers are concatenated: 'JL' means beam-end then beam-start.
-    Each modifier character or known multi-char sequence becomes its own group.
 
     Args:
         s: Raw modifier string portion.
 
     Returns:
-        List of separated modifier characters/blobs.
+        List of separated modifier characters.
     """
-    mods: list[str] = []
-    i: int = 0
-    while i < len(s):
-        ch: str = s[i]
-        # Multi-character modifiers: LL, JJ, qq
-        if i + 1 < len(s) and s[i] == s[i + 1] and s[i] in "LJq":
-            mods.append(s[i : i + 2])
-            i += 2
-        else:
-            mods.append(ch)
-            i += 1
-    return mods
+    return list(s)
 
 
 def kern_token_to_annotated_full(token: str) -> str:
@@ -76,67 +67,64 @@ def kern_token_to_annotated_full(token: str) -> str:
     In the PRAIG datasets, each modifier is separated by ·:
         8e-JL  →  8@e@-·J·L  (not 8@e@-·JL)
 
-    This function first extracts the body, then splits the modifier portion
-    into individual modifiers.
+    This function identifies the body components (duration, dots, pitch, accidental)
+    and treats everything else as modifiers.
     """
     # Structural tokens: pass through
     if token.startswith("*") or token.startswith("=") or token == ".":
         return token
 
-    i: int = 0
-    n: int = len(token)
-    if n == 0:
+    if not token:
         return token
 
+    # 1. Extract Body Components (duration, dots, pitch, accidental / rest)
+    duration_match = re.search(r"\d+", token)
+    dots_match = re.search(r"\.+", token)
+
+    is_rest = "r" in token
+
     parts_body: list[str] = []
+    body_spans: list[tuple[int, int]] = []
 
     # Duration digits
-    duration: str = ""
-    while i < n and token[i].isdigit():
-        duration += token[i]
-        i += 1
-
-    if duration:
-        parts_body.append(duration)
+    if duration_match:
+        parts_body.append(duration_match.group())
+        body_spans.append(duration_match.span())
 
     # Dots
-    dots: str = ""
-    while i < n and token[i] == ".":
-        dots += token[i]
-        i += 1
-    if dots:
-        parts_body.append(dots)
+    if dots_match:
+        parts_body.append(dots_match.group())
+        body_spans.append(dots_match.span())
 
-    # Rest
-    if i < n and token[i] == "r":
+    if is_rest:
         parts_body.append("r")
-        i += 1
-        remaining: str = token[i:]
-        mod_list: list[str] = _parse_modifier_chars(remaining) if remaining else []
-        return _join_annotated(parts_body, mod_list)
+        r_idx = token.find("r")
+        body_spans.append((r_idx, r_idx + 1))
+    else:
+        # Pitch letters
+        pitch_match = re.search(r"[a-gA-G]+", token)
+        if pitch_match:
+            parts_body.append(pitch_match.group())
+            body_spans.append(pitch_match.span())
 
-    # Pitch letters
-    pitch: str = ""
-    while i < n and token[i].isalpha() and token[i].lower() in "abcdefg":
-        pitch += token[i]
-        i += 1
+        # Accidentals
+        accidental_match = re.search(r"[#\-n]+", token)
+        if accidental_match:
+            parts_body.append(accidental_match.group())
+            body_spans.append(accidental_match.span())
 
-    if pitch:
-        parts_body.append(pitch)
+    # 2. Extract Modifiers (everything NOT in the body spans)
+    body_spans.sort()
+    remaining_mods = ""
+    last_idx = 0
+    for start, end in body_spans:
+        remaining_mods += token[last_idx:start]
+        last_idx = end
+    remaining_mods += token[last_idx:]
 
-    # Accidentals
-    accidental: str = ""
-    while i < n and token[i] in "#-n":
-        accidental += token[i]
-        i += 1
-    if accidental:
-        parts_body.append(accidental)
+    mod_list = _parse_modifier_chars(remaining_mods) if remaining_mods else []
 
-    # Everything remaining is modifiers
-    remaining_mods: str = token[i:]
-    mod_list_pitch: list[str] = _parse_modifier_chars(remaining_mods) if remaining_mods else []
-
-    return _join_annotated(parts_body, mod_list_pitch)
+    return _join_annotated(parts_body, mod_list)
 
 
 def convert_kern_line_to_annotated(line: str) -> str:
