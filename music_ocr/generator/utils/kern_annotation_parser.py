@@ -50,7 +50,6 @@ def _parse_modifier_chars(s: str) -> list[str]:
     Parse the modifier string into individual graphical modifier groups.
 
     In standard **kern, modifiers are concatenated: 'JL' means beam-end then beam-start.
-    In the PRAIG datasets, each modifier is usually separated.
 
     Args:
         s: Raw modifier string portion.
