@@ -34,18 +34,27 @@ def _generate_single_sample(args: tuple[int, str]) -> dict[str, str] | None:
 
 
 def _generate_split(split_name: str, total: int, img_dir: Path, num_workers: int) -> list[dict[str, str]]:
-    args = [(i, str(img_dir)) for i in range(total)]
     meta: list[dict[str, str]] = []
     failed = 0
+    attempts = 0
 
     with multiprocessing.Pool(processes=num_workers, maxtasksperchild=1) as pool:
-        for i, result in enumerate(pool.imap_unordered(_generate_single_sample, args)):
-            if result is None:
-                failed += 1
-            else:
-                meta.append(result)
-            if (i + 1) % 100 == 0 or (i + 1) == total:
-                print(f"  {split_name}: {i + 1}/{total} (failed: {failed})", flush=True)
+        while len(meta) < total:
+            needed = total - len(meta)
+            args = [(attempts + i, str(img_dir)) for i in range(needed)]
+            attempts += needed
+
+            for i, result in enumerate(pool.imap_unordered(_generate_single_sample, args)):
+                if result is None:
+                    failed += 1
+                else:
+                    meta.append(result)
+
+                if (len(meta) + failed) % 100 == 0 or len(meta) == total:
+                    print(f"  {split_name}: {len(meta)}/{total} (failed: {failed})", flush=True)
+
+                if len(meta) == total:
+                    break
 
     return meta
 
