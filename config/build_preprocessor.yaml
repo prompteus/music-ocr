@@ -1,6 +1,6 @@
 defaults:
   - dataset@datasets.grandstaff: grandstaff_train
-  - dataset@datasets.synth: synth_omr_500k_train
+  - dataset@datasets.synth: synth_omr_500k_v2_train # synth_omr_500k_train, synth_omr_500k_v2_train
   - preprocessor: llava
   - _self_
 

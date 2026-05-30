@@ -1,13 +1,13 @@
 defaults:
   - architecture: ~ # fill in before training
-  - dataset@train_dataset: synth_omr_500k_train
-  - dataset@valid_datasets.synth: synth_omr_500k_val
+  - dataset@train_dataset: synth_omr_500k_v2_train # synth_omr_500k_train, synth_omr_500k_v2_train
+  - dataset@valid_datasets.synth: synth_omr_500k_v2_val # synth_omr_500k_val, synth_omr_500k_v2_val
   - _self_
 
 preprocessor_path: ~ # fill in before training
 
 checkpointing:
-  - every_n_train_steps: 25000
+  - every_n_train_steps: 100000
     save_top_k: -1
     filename: "step@{step}_periodic"
 
@@ -26,7 +26,7 @@ torch:
   float32_matmul_precision: "medium"
 
 formatting:
-  convert_to: ~ # "ekern", "bekern"
+  convert_to: bekern # "ekern", "bekern"
 
 prepare_image:
   max_width: 1024

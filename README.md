@@ -35,6 +35,12 @@ uv run scripts/train.py config/train.yaml \
     --override architecture=$ARCH \
     --override preprocessor_path=artifacts/preprocessors/$ARCH \
     --resume-ckpt </path/to/checkpoint.ckpt>
+
+# run test split
+uv run scripts/train.py config/eval_test.yaml \
+    --override architecture=$ARCH \
+    --override preprocessor_path=artifacts/preprocessors/$ARCH \
+    --load-weights-ckpt </path/to/checkpoint.ckpt>
 ```
 
 

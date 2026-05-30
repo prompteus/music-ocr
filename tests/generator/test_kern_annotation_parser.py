@@ -79,6 +79,26 @@ def test_editorial_cautionary_mark():
     assert kern_token_to_annotated_full("4B-X[") == "4@B@-·X·["
 
 
+def test_prefix_modifiers():
+    # Slurs, phrases and ties can sometimes be at the beginning in generated kern
+    assert kern_token_to_annotated_full("(20AAAA##T'\\") == "20@AAAA@##·(·T·'·\\"
+    assert kern_token_to_annotated_full("{4c") == "4@c·{"
+    assert kern_token_to_annotated_full("[8d-") == "8@d@-·["
+
+
+def test_grace_notes_in_body():
+    # KernGenerator puts P/p between duration and pitch
+    assert kern_token_to_annotated_full("20PG-") == "20@G@-·P"
+    assert kern_token_to_annotated_full("4.pcc#") == "4@.@cc@#·p"
+
+
+def test_no_grouping_modifiers():
+    # We decided to split LL, JJ, qq into individual characters
+    assert kern_token_to_annotated_full("16ccLL") == "16@cc·L·L"
+    assert kern_token_to_annotated_full("8rJJ") == "8@r·J·J"
+    assert kern_token_to_annotated_full("eqq") == "e·q·q"
+
+
 def test_partial_beam():
     assert kern_token_to_annotated_full("16ddKL") == "16@dd·K·L"
 
